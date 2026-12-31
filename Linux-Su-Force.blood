@@ -1,0 +1,43 @@
+// Laboratory authentication-policy simulator.
+// Accepts only synthetic ACCEPT / DENY events.
+pub fn main() -> u8 fails { std.sys.IoError, std.Malformed } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        if args.len() != 2 {
+            std.sys.Stdio.write_out("Usage: LAB_ID SCENARIO_FILE\n")?
+            return 2
+        }
+        let scenario = std.sys.Fs.read_text(args[1])?
+        let lab_id = args[0]
+        std.sys.Stdio.write_out("=== Linux SU Audit Simulator ===\n")?
+        std.sys.Stdio.write_out("Lab identity: $lab_id\n")?
+
+        let failures: u64 = 0
+        let event: u64 = 0
+
+        for line in scenario.lines() {
+            event += 1
+            let status = line.trim()
+            if status == "" {
+                continue
+            }
+            if status == "ACCEPT" {
+                std.sys.Stdio.write_out("Event $event: simulated acceptance\n")?
+                return 0
+            }
+            if status == "DENY" {
+                failures += 1
+                std.sys.Stdio.write_out("Event $event: simulated rejection ($failures/3)\n")?
+                if failures >= 3 {
+                    std.sys.Stdio.write_out("Simulated account locked\n")?
+                    return 3
+                }
+                continue
+            }
+            std.sys.Stdio.write_out("Invalid event on line $event: expected ACCEPT or DENY\n")?
+            return 2
+        }
+        std.sys.Stdio.write_out("Scenario finished without acceptance\n")?
+        1
+    }
+}
